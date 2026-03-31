@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Walkshed Site Visit Tool</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --cdot-blue: #001970;
+      --cdot-orange: #e57200;
+      --cdot-red: #c3002f;
+      --cdot-yellow: #ffd100;
+      --cdot-green: #245d39;
+      --cdot-light-blue: #35647e;
+      --bg: #eef3f6;
+      --panel: rgba(255, 255, 255, 0.96);
+      --line: #d9e2ea;
+      --text: #18324a;
+      --muted: #5f7285;
+      --shadow: 0 18px 40px rgba(0, 25, 112, 0.12);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(229,114,0,0.10), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(53,100,126,0.12), transparent 26%),
+        linear-gradient(180deg, #f7fafc 0%, var(--bg) 100%);
+    }
+
+    .shell {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(0,25,112,0.96), rgba(53,100,126,0.95));
+      color: #fff;
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -120px auto;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,209,0,0.25), rgba(229,114,0,0.08), transparent 68%);
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: flex-start;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      line-height: 1.1;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 920px;
+      color: rgba(255,255,255,0.92);
+      line-height: 1.55;
+      font-size: 16px;
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .card-header {
+      padding: 18px 18px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 22px;
+      color: var(--cdot-blue);
+    }
+
+    .card-subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .body { padding: 18px; }
+
+    .step {
+      border: 1px solid #dde7ef;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--cdot-blue);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      flex: 0 0 auto;
+    }
+
+    .step h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cdot-blue);
+    }
+
+    input, select, textarea, button { font: inherit; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #cfdbe6;
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--cdot-light-blue);
+      box-shadow: 0 0 0 4px rgba(53,100,126,0.14);
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    .hint {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .inline-grid {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: transform .06s ease, opacity .15s ease;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+      font-weight: 700;
+    }
+
+    .btn:hover { opacity: 0.96; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--cdot-green); color: #fff; }
+    .btn-blue { background: var(--cdot-blue); color: #fff; }
+    .btn-light { background: #edf4fb; color: var(--cdot-blue); }
+    .btn-orange { background: var(--cdot-orange); color: #fff; }
+    .btn-danger { background: var(--cdot-red); color: #fff; }
+
+    .status-box {
+      border: 1px solid #d6e3ed;
+      background: #f7fbff;
+      border-radius: 14px;
+      padding: 12px;
+      line-height: 1.45;
+      font-size: 13px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: #edf4fb;
+      color: var(--cdot-blue);
+      border: 1px solid #d7e5f3;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .map-card { overflow: hidden; }
+
+    .map-topbar {
+      padding: 16px 18px 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .map-title-block h2 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--cdot-blue);
+    }
+
+    .map-title-block p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .map-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #map {
+      height: 640px;
+      width: 100%;
+      border-top: 1px solid #e6edf4;
+      border-bottom: 1px solid #e6edf4;
+    }
+
+    .map-footer {
+      padding: 14px 18px 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .site-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: 1px solid #dce7ef;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      max-width: 100%;
+    }
+
+    .list-wrap {
+      max-height: 460px;
+      overflow: auto;
+    }
+
+    .item {
+      border: 1px solid #e0e8ef;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .item h4 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      color: var(--cdot-blue);
+    }
+
+    .item p {
+      margin: 8px 0;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .photo-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .thumb {
+      width: 100%;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid #dce5ec;
+      background: #f4f8fb;
+    }
+
+    .empty {
+      border: 1px dashed #c7d6e4;
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      background: #fbfdff;
+      line-height: 1.5;
+    }
+
+    .leaflet-popup-content-wrapper { border-radius: 16px; }
+    .leaflet-popup-content { margin: 14px 16px; }
+
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 1fr; }
+      #map { height: 520px; }
+    }
+
+    @media (max-width: 760px) {
+      .shell { padding: 12px; }
+      .hero { padding: 18px; border-radius: 20px; }
+      .hero h1 { font-size: 28px; }
+      .inline-grid, .map-footer { grid-template-columns: 1fr; }
+      #map { height: 440px; }
+      .card-header, .map-topbar { padding-left: 14px; padding-right: 14px; }
+      .body { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">CDOT-inspired walkshed workflow</div>
+          <h1 id="title"></h1>
+          <p id="desc"></p>
+          <div class="hero-badges">
+            <div class="badge">Step 1: Set site visit location</div>
+            <div class="badge">Step 2: Create a walkshed buffer</div>
+            <div class="badge">Step 3: Log point issues inside the study area</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Field workflow</h2>
+              <p class="card-subtitle">First define the site visit location and walkshed. After that, every new issue is placed against the same centered study area.</p>
+            </div>
+          </div>
+          <div class="body">
+            <div class="step">
+              <div class="step-head">
+                <span class="step-num">1</span>
+                <h3>Set the site visit location</h3>
+              </div>
+              <div class="field">
+                <label for="siteAddress">Enter an address</label>
+                <div class="inline-grid">
+                  <input id="siteAddress" placeholder="Example: 1701 Wynkoop St, Denver, CO" />
+                  <button type="button" class="btn btn-blue" id="findAddress">Find address</button>
+                </div>
+                <div class="hint">You can also click the map or use your current location to define the site visit anchor point.</div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-light" id="useCurrentSite">Use my location</button>
+                <button type="button" class="btn btn-light" id="activateSiteDrop">Drop site point on map</button>
+                <button type="button" class="btn btn-light" id="clearSite">Clear site</button>
+              </div>
+              <div class="pill-row">
+                <div class="pill" id="modeChip">Current map mode: set site point</div>
+                <div class="pill" id="siteStatusChip">No site selected</div>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="step-head">
+                <span class="step-num">2</span>
+                <h3>Create the walkshed buffer</h3>
+              </div>
+              <div class="field">
+                <label for="bufferDistance">Walkshed buffer distance</label>
+                <select id="bufferDistance">
+                  <option value="402.336">0.25 mile</option>
+                  <option value="804.672" selected>0.5 mile</option>
+                  <option value="1207.008">0.75 mile</option>
+                  <option value="1609.344">1.0 mile</option>
+                </select>
+                <div class="hint">This version uses a circular reference buffer around the selected site point. Later we can replace this with a network-based walkshed.</div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-orange" id="applyWalkshed">Apply walkshed</button>
+                <button type="button" class="btn btn-light" id="resetMapView">Recenter on site</button>
+              </div>
+              <div class="status-box" id="walkshedStatus">Choose a site point, then apply a walkshed buffer.</div>
+            </div>
+
+            <div class="step">
+              <div class="step-head">
+                <span class="step-num">3</span>
+                <h3>Log a site visit issue</h3>
+              </div>
+              <form id="form">
+                <div class="field">
+                  <label for="name">Observer name</label>
+                  <input id="name" required placeholder="Enter your name" />
+                </div>
+
+                <div class="field">
+                  <label for="issueType">Issue type</label>
+                  <select id="issueType" required>
+                    <option value="">Select an issue type</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Issue point</label>
+                  <div class="btn-row" style="margin-bottom:8px;">
+                    <button type="button" class="btn btn-light" id="activateIssueDrop">Drop issue point on map</button>
+                    <button type="button" class="btn btn-light" id="clearIssue">Clear issue point</button>
+                  </div>
+                  <div class="status-box" id="issueCoords">No issue point selected yet. Choose “Drop issue point on map” and click within the study area.</div>
+                </div>
+
+                <div class="field">
+                  <label for="issueDescription">Issue description</label>
+                  <textarea id="issueDescription" required placeholder="Describe the safety issue, condition, or deficiency."></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="issuePrompt">Issue-specific prompt</label>
+                  <textarea id="issuePrompt" readonly placeholder="Choose an issue type to populate the issue-specific prompt."></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="issuesObserved">Issues observed</label>
+                  <textarea id="issuesObserved" placeholder="Optional: document field observations."></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="recommendations">Recommended improvements</label>
+                  <textarea id="recommendations" placeholder="Optional: list candidate improvements."></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="photos">Photos (up to 5)</label>
+                  <input id="photos" type="file" accept="image/*" multiple />
+                  <div class="hint">For this browser-only MVP, smaller image files work best because they are saved locally in your browser.</div>
+                  <div class="photo-row" id="preview"></div>
+                </div>
+
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary">Save submission</button>
+                  <button type="button" class="btn btn-light" id="resetForm">Reset issue form</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card map-card" style="margin-bottom:18px;">
+          <div class="map-topbar">
+            <div class="map-title-block">
+              <h2>Study area map</h2>
+              <p>Mapbox satellite basemap with labels, site point, reference walkshed outline, and saved issue markers.</p>
+            </div>
+            <div class="map-actions">
+              <button type="button" class="btn btn-light" id="exportJson">Export JSON</button>
+              <button type="button" class="btn btn-light" id="exportCsv">Export CSV</button>
+              <button type="button" class="btn btn-danger" id="clearAll">Delete all local data</button>
+            </div>
+          </div>
+          <div id="map"></div>
+          <div class="map-footer">
+            <div class="site-summary">
+              <div class="summary-chip" id="siteChip">Site: not set</div>
+              <div class="summary-chip" id="bufferChip">Walkshed: not set</div>
+              <div class="summary-chip" id="countChip">0 saved submissions</div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-light" id="zoomWalkshed">Zoom to walkshed</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Saved issue log</h2>
+              <p class="card-subtitle">Each saved point remains tied to the current site visit anchor and walkshed setup.</p>
+            </div>
+          </div>
+          <div class="body">
+            <div id="list" class="list-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const CONFIG = {
+      title: 'Walkshed Site Visit Tool',
+      description: 'Use this open-source field app to define a site visit anchor, create a circular walkshed, and capture multimodal safety issues for station area planning.',
+      defaultCenter: [39.7392, -104.9903],
+      defaultZoom: 13,
+      storageKey: 'walkshed_site_visit_site_buffer_v3',
+      siteStorageKey: 'walkshed_site_visit_site_config_v3',
+      mapboxToken: 'pk.eyJ1Ijoid2FsdGVyc2NoZWliIiwiYSI6ImNtbTVnY2lkYTA2ZmYycW9tbG5nMnoxbmYifQ.tMOP6wo0LKSy0gCsmfrCQQ',
+      mapboxStyleId: 'mapbox/satellite-streets-v12'
+    };
+
+    const ISSUE_TYPES = [
+      'Pedestrian Network Barrier',
+      'Intersection Design/Safety Issue',
+      'Sidewalk Gap',
+      'Trail Gap',
+      'Frequent Curb Cuts',
+      'Mid-Block Crossing Design/Safety Issue',
+      'High Vehicle Speeds',
+      'Lighting and Visibility Issue',
+      'Existing Bike Facilities: Intersection Design/Safety Issue',
+      'Bike/Micromobility Parking Issue',
+      'Green Infrastructure or Streetscape Issue',
+      'Shared Mobility Services: Microtransit',
+      'Shared Mobility Services: Micromobility (Scooter and Bike Share) Issue',
+      'Connectivity Issue to Other Transit Routes and Services',
+      'Other'
+    ];
+
+    const ISSUE_PROMPTS = {
+      'Pedestrian Network Barrier': 'Identify barriers in the pedestrian network that impede first/last mile accessibility.',
+      'Intersection Design/Safety Issue': 'Document intersection safety issues such as signal timing, striping, curb ramps, visibility, or geometry.',
+      'Sidewalk Gap': 'Document sidewalk gaps or missing sidewalk segments affecting walking or rolling access.',
+      'Trail Gap': 'Document trail gaps or missing links affecting walking, rolling, or biking access.',
+      'Frequent Curb Cuts': 'Document frequent or poorly designed curb cuts that create accessibility barriers.',
+      'Mid-Block Crossing Design/Safety Issue': 'Document mid-block crossing safety issues, including visibility, crossing distance, or crossing treatments.',
+      'High Vehicle Speeds': 'Document unsafe speed conditions and context that may call for traffic calming or design changes.',
+      'Lighting and Visibility Issue': 'Document lighting, nighttime visibility, or sightline concerns in the walkshed.',
+      'Existing Bike Facilities: Intersection Design/Safety Issue': 'Document bike or micromobility conflicts at intersections.',
+      'Bike/Micromobility Parking Issue': 'Document bike parking or micromobility parking quantity, quality, and condition issues.',
+      'Green Infrastructure or Streetscape Issue': 'Document missing or deficient shade, streetscape, seating, or public realm elements.',
+      'Shared Mobility Services: Microtransit': 'Document whether nearby microtransit service exists and whether it meets station area needs.',
+      'Shared Mobility Services: Micromobility (Scooter and Bike Share) Issue': 'Document service area, parking, availability, and riding behavior issues for shared micromobility.',
+      'Connectivity Issue to Other Transit Routes and Services': 'Document transfer distance, indirect routing, stop amenity, or wayfinding issues.',
+      'Other': 'Document another important first/last mile issue not covered above.'
+    };
+
+    const els = {
+      title: document.getElementById('title'),
+      desc: document.getElementById('desc'),
+      siteAddress: document.getElementById('siteAddress'),
+      bufferDistance: document.getElementById('bufferDistance'),
+      modeChip: document.getElementById('modeChip'),
+      siteStatusChip: document.getElementById('siteStatusChip'),
+      walkshedStatus: document.getElementById('walkshedStatus'),
+      siteChip: document.getElementById('siteChip'),
+      bufferChip: document.getElementById('bufferChip'),
+      countChip: document.getElementById('countChip'),
+      issueCoords: document.getElementById('issueCoords'),
+      form: document.getElementById('form'),
+      name: document.getElementById('name'),
+      issueType: document.getElementById('issueType'),
+      issueDescription: document.getElementById('issueDescription'),
+      issuePrompt: document.getElementById('issuePrompt'),
+      issuesObserved: document.getElementById('issuesObserved'),
+      recommendations: document.getElementById('recommendations'),
+      photos: document.getElementById('photos'),
+      preview: document.getElementById('preview'),
+      list: document.getElementById('list')
+    };
+
+    let map;
+    let mode = 'site';
+    let siteConfig = { siteLatLng: null, bufferMeters: Number(els.bufferDistance.value), siteLabel: '' };
+    let submissions = [];
+    let siteMarker = null;
+    let walkshedCircle = null;
+    let issueDraftMarker = null;
+    let savedLayer = null;
+    let currentIssueLatLng = null;
+
+    init();
+
+    function init() {
+      els.title.textContent = CONFIG.title;
+      els.desc.textContent = CONFIG.description;
+
+      ISSUE_TYPES.forEach(type => {
+        const opt = document.createElement('option');
+        opt.value = type;
+        opt.textContent = type;
+        els.issueType.appendChild(opt);
+      });
+
+      initMap();
+      loadSiteConfig();
+      loadSubmissions();
+      bindEvents();
+      hydrateSiteFromStorage();
+      render();
+    }
+
+    function bindEvents() {
+      document.getElementById('findAddress').addEventListener('click', geocodeAddress);
+      document.getElementById('useCurrentSite').addEventListener('click', useCurrentLocationAsSite);
+      document.getElementById('activateSiteDrop').addEventListener('click', () => setMode('site'));
+      document.getElementById('activateIssueDrop').addEventListener('click', () => {
+        if (!siteConfig.siteLatLng || !walkshedCircle) {
+          alert('Set the site visit location and apply the walkshed before adding issues.');
+          return;
+        }
+        setMode('issue');
+        els.issueCoords.textContent = 'Issue-drop mode is active. Click anywhere inside the dashed walkshed outline to place the issue point.';
+      });
+      document.getElementById('clearSite').addEventListener('click', clearSite);
+      document.getElementById('applyWalkshed').addEventListener('click', applyWalkshed);
+      document.getElementById('resetMapView').addEventListener('click', zoomToWalkshed);
+      document.getElementById('clearIssue').addEventListener('click', clearIssuePoint);
+      document.getElementById('zoomWalkshed').addEventListener('click', zoomToWalkshed);
+      document.getElementById('exportJson').addEventListener('click', exportJSON);
+      document.getElementById('exportCsv').addEventListener('click', exportCSV);
+      document.getElementById('clearAll').addEventListener('click', clearAll);
+      document.getElementById('resetForm').addEventListener('click', resetIssueForm);
+
+      els.issueType.addEventListener('change', () => {
+        els.issuePrompt.value = ISSUE_PROMPTS[els.issueType.value] || '';
+      });
+
+      els.photos.addEventListener('change', showPreview);
+      els.bufferDistance.addEventListener('change', () => {
+        siteConfig.bufferMeters = Number(els.bufferDistance.value);
+        saveSiteConfig();
+        updateSummaryChips();
+      });
+
+      els.form.addEventListener('submit', saveSubmission);
+      map.on('click', handleMapClick);
+    }
+
+    function initMap() {
+      map = L.map('map', { zoomControl: true }).setView(CONFIG.defaultCenter, CONFIG.defaultZoom);
+
+      L.tileLayer(
+        `https://api.mapbox.com/styles/v1/${CONFIG.mapboxStyleId}/tiles/256/{z}/{x}/{y}?access_token=${CONFIG.mapboxToken}`,
+        {
+          attribution: '© Mapbox © OpenStreetMap',
+          tileSize: 256,
+          maxZoom: 20,
+          zoomOffset: 0
+        }
+      ).addTo(map);
+
+      savedLayer = L.layerGroup().addTo(map);
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      els.modeChip.textContent = `Current map mode: ${mode === 'site' ? 'set site point' : 'set issue point'}`;
+    }
+
+    function handleMapClick(e) {
+      if (mode === 'site') {
+        setSitePoint(e.latlng, 'Map-selected site');
+      } else {
+        if (!siteConfig.siteLatLng || !walkshedCircle) {
+          alert('Set the site visit location and apply the walkshed before adding issues.');
+          return;
+        }
+        if (!isInsideWalkshed(e.latlng)) {
+          alert('Please place the issue point inside the displayed walkshed buffer.');
+          return;
+        }
+        setIssuePoint(e.latlng);
+      }
+    }
+
+    async function geocodeAddress() {
+      const query = els.siteAddress.value.trim();
+      if (!query) {
+        alert('Enter an address first.');
+        return;
+      }
+
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`;
+
+      try {
+        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (!data.length) {
+          alert('Address not found. Try a more complete address.');
+          return;
+        }
+        const hit = data[0];
+        setSitePoint({ lat: Number(hit.lat), lng: Number(hit.lon) }, hit.display_name);
+      } catch (error) {
+        alert('Unable to search for that address right now.');
+      }
+    }
+
+    function useCurrentLocationAsSite() {
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported in this browser.');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          setSitePoint({ lat: pos.coords.latitude, lng: pos.coords.longitude }, 'Current device location');
+        },
+        err => alert(`Unable to get current location: ${err.message}`),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function setSitePoint(latlng, label = '') {
+      siteConfig.siteLatLng = { lat: +latlng.lat.toFixed(6), lng: +latlng.lng.toFixed(6) };
+      siteConfig.siteLabel = label || `Lat ${siteConfig.siteLatLng.lat}, Lng ${siteConfig.siteLatLng.lng}`;
+
+      if (siteMarker) {
+        siteMarker.setLatLng(latlng);
+      } else {
+        siteMarker = L.circleMarker(latlng, {
+          radius: 10,
+          color: '#ffffff',
+          weight: 3,
+          fillColor: '#001970',
+          fillOpacity: 1
+        }).addTo(map);
+      }
+
+      siteMarker.bindPopup(`<strong>Site visit anchor</strong><br>${escapeHtml(siteConfig.siteLabel)}`);
+
+      clearIssuePoint();
+      if (walkshedCircle) updateWalkshedCircle();
+      saveSiteConfig();
+      zoomToWalkshed();
+      updateSummaryChips();
+      els.siteStatusChip.textContent = 'Site selected';
+      els.walkshedStatus.textContent = 'Site location saved. Click “Apply walkshed” to draw the current buffer distance around it.';
+    }
+
+    function applyWalkshed() {
+      if (!siteConfig.siteLatLng) {
+        alert('Set the site visit location first.');
+        return;
+      }
+
+      siteConfig.bufferMeters = Number(els.bufferDistance.value);
+      updateWalkshedCircle();
+      saveSiteConfig();
+      zoomToWalkshed();
+      setMode('issue');
+      els.walkshedStatus.textContent = `Walkshed applied at ${metersToMiles(siteConfig.bufferMeters)} around the current site anchor. The dashed outline is shown for reference only, and issue points can be dropped anywhere inside it.`;
+      els.issueCoords.textContent = 'Issue-drop mode is active. Click anywhere inside the dashed walkshed outline to place the issue point.';
+    }
+
+    function updateWalkshedCircle() {
+      const latlng = siteConfig.siteLatLng;
+      if (!latlng) return;
+
+      if (walkshedCircle) map.removeLayer(walkshedCircle);
+
+      walkshedCircle = L.circle(latlng, {
+        radius: siteConfig.bufferMeters,
+        color: '#e57200',
+        weight: 3,
+        opacity: 0.95,
+        fill: false,
+        dashArray: '10 8',
+        interactive: false
+      }).addTo(map);
+
+      updateSummaryChips();
+    }
+
+    function zoomToWalkshed() {
+      if (walkshedCircle) {
+        map.fitBounds(walkshedCircle.getBounds().pad(0.2));
+      } else if (siteMarker) {
+        map.setView(siteMarker.getLatLng(), 16);
+      } else {
+        map.setView(CONFIG.defaultCenter, CONFIG.defaultZoom);
+      }
+    }
+
+    function setIssuePoint(latlng) {
+      currentIssueLatLng = { lat: +latlng.lat.toFixed(6), lng: +latlng.lng.toFixed(6) };
+
+      if (issueDraftMarker) {
+        issueDraftMarker.setLatLng(latlng);
+      } else {
+        issueDraftMarker = L.circleMarker(latlng, {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#245d39',
+          fillOpacity: 1
+        }).addTo(map);
+      }
+
+      els.issueCoords.textContent = `Issue point selected at latitude ${currentIssueLatLng.lat}, longitude ${currentIssueLatLng.lng}.`;
+    }
+
+    function clearIssuePoint() {
+      currentIssueLatLng = null;
+      if (issueDraftMarker) {
+        map.removeLayer(issueDraftMarker);
+        issueDraftMarker = null;
+      }
+      els.issueCoords.textContent = 'No issue point selected yet. Choose “Drop issue point on map” and click within the study area.';
+    }
+
+    function clearSite() {
+      if (!confirm('Clear the site point and walkshed setup?')) return;
+
+      siteConfig = { siteLatLng: null, bufferMeters: Number(els.bufferDistance.value), siteLabel: '' };
+
+      if (siteMarker) {
+        map.removeLayer(siteMarker);
+        siteMarker = null;
+      }
+      if (walkshedCircle) {
+        map.removeLayer(walkshedCircle);
+        walkshedCircle = null;
+      }
+
+      clearIssuePoint();
+      localStorage.removeItem(CONFIG.siteStorageKey);
+      setMode('site');
+      els.siteStatusChip.textContent = 'No site selected';
+      els.walkshedStatus.textContent = 'Choose a site point, then apply a walkshed buffer.';
+      updateSummaryChips();
+      map.setView(CONFIG.defaultCenter, CONFIG.defaultZoom);
+    }
+
+    function showPreview() {
+      els.preview.innerHTML = '';
+      const files = [...els.photos.files].slice(0, 5);
+
+      if (els.photos.files.length > 5) {
+        alert('Please select no more than 5 photos.');
+        els.photos.value = '';
+        return;
+      }
+
+      files.forEach(file => {
+        const img = document.createElement('img');
+        img.className = 'thumb';
+        img.src = URL.createObjectURL(file);
+        img.alt = file.name;
+        els.preview.appendChild(img);
+      });
+    }
+
+    async function saveSubmission(e) {
+      e.preventDefault();
+
+      if (!siteConfig.siteLatLng || !walkshedCircle) {
+        alert('Set the site visit location and apply the walkshed before saving issues.');
+        return;
+      }
+      if (!currentIssueLatLng) {
+        alert('Set an issue point on the map before saving.');
+        return;
+      }
+
+      const files = [...els.photos.files].slice(0, 5);
+      const photos = await Promise.all(files.map(fileToDataUrl));
+
+      const item = {
+        id: Date.now().toString(),
+        createdAt: new Date().toISOString(),
+        siteLabel: siteConfig.siteLabel,
+        siteLatitude: siteConfig.siteLatLng.lat,
+        siteLongitude: siteConfig.siteLatLng.lng,
+        bufferMeters: siteConfig.bufferMeters,
+        name: els.name.value.trim(),
+        issueType: els.issueType.value,
+        issueDescription: els.issueDescription.value.trim(),
+        issuePrompt: els.issuePrompt.value.trim(),
+        issuesObserved: els.issuesObserved.value.trim(),
+        recommendations: els.recommendations.value.trim(),
+        latitude: currentIssueLatLng.lat,
+        longitude: currentIssueLatLng.lng,
+        photos
+      };
+
+      submissions.unshift(item);
+      localStorage.setItem(CONFIG.storageKey, JSON.stringify(submissions));
+      resetIssueForm();
+      setMode('issue');
+      zoomToWalkshed();
+      render();
+      openSubmission(item.id);
+      alert('Submission saved to this browser.');
+    }
+
+    function resetIssueForm() {
+      els.form.reset();
+      els.issuePrompt.value = '';
+      els.preview.innerHTML = '';
+      clearIssuePoint();
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ name: file.name, dataUrl: reader.result });
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function isInsideWalkshed(latlng) {
+      if (!siteConfig.siteLatLng || !siteConfig.bufferMeters) return false;
+      return map.distance(latlng, siteConfig.siteLatLng) <= siteConfig.bufferMeters;
+    }
+
+    function render() {
+      renderSavedLayer();
+      renderList();
+      updateSummaryChips();
+    }
+
+    function renderSavedLayer() {
+      savedLayer.clearLayers();
+
+      submissions.forEach(s => {
+        const marker = L.circleMarker([s.latitude, s.longitude], {
+          radius: 7,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#c3002f',
+          fillOpacity: 1
+        }).addTo(savedLayer);
+
+        marker.submissionId = s.id;
+        marker.bindPopup(popupHtml(s));
+      });
+    }
+
+    function renderList() {
+      if (!submissions.length) {
+        els.list.innerHTML = '<div class="empty">No saved submissions yet. Set the site visit location, apply a walkshed, and save your first issue point.</div>';
+        return;
+      }
+
+      els.list.innerHTML = submissions.map(s => `
+        <div class="item">
+          <h4>${escapeHtml(s.issueType)}</h4>
+          <div class="meta">${escapeHtml(s.name)} | ${new Date(s.createdAt).toLocaleString()} | Issue point ${s.latitude}, ${s.longitude}</div>
+          <p>${escapeHtml(s.issueDescription)}</p>
+          <div class="btn-row">
+            <button class="btn btn-light" onclick="openSubmission('${s.id}')">Zoom to issue</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function popupHtml(s) {
+      const photos = s.photos.length
+        ? `<div class="photo-row">${s.photos.map(p => `<img class="thumb" src="${p.dataUrl}" alt="photo">`).join('')}</div>`
+        : '';
+
+      return `
+        <div style="min-width:240px;max-width:320px;line-height:1.45;">
+          <strong>${escapeHtml(s.issueType)}</strong><br>
+          <span style="font-size:12px;color:#5f7285;">${escapeHtml(s.name)} | ${new Date(s.createdAt).toLocaleString()}</span>
+          <p>${escapeHtml(s.issueDescription)}</p>
+          ${s.issuesObserved ? `<p><strong>Issues observed:</strong><br>${escapeHtml(s.issuesObserved)}</p>` : ''}
+          ${s.recommendations ? `<p><strong>Recommended improvements:</strong><br>${escapeHtml(s.recommendations)}</p>` : ''}
+          ${photos}
+        </div>
+      `;
+    }
+
+    window.openSubmission = function(id) {
+      const item = submissions.find(s => s.id === id);
+      if (!item) return;
+      map.setView([item.latitude, item.longitude], 18);
+      savedLayer.eachLayer(layer => {
+        if (layer.submissionId === id) layer.openPopup();
+      });
+    };
+
+    function updateSummaryChips() {
+      els.siteChip.textContent = siteConfig.siteLatLng
+        ? `Site: ${siteConfig.siteLabel || `${siteConfig.siteLatLng.lat}, ${siteConfig.siteLatLng.lng}`}`
+        : 'Site: not set';
+
+      els.bufferChip.textContent = walkshedCircle
+        ? `Walkshed: ${metersToMiles(siteConfig.bufferMeters)}`
+        : 'Walkshed: not set';
+
+      els.countChip.textContent = `${submissions.length} saved submission${submissions.length === 1 ? '' : 's'}`;
+    }
+
+    function saveSiteConfig() {
+      localStorage.setItem(CONFIG.siteStorageKey, JSON.stringify(siteConfig));
+    }
+
+    function loadSiteConfig() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(CONFIG.siteStorageKey) || 'null');
+        if (stored) siteConfig = stored;
+      } catch (error) {}
+
+      els.bufferDistance.value = String(siteConfig.bufferMeters || Number(els.bufferDistance.value));
+    }
+
+    function hydrateSiteFromStorage() {
+      if (siteConfig.siteLatLng) {
+        setSitePoint(siteConfig.siteLatLng, siteConfig.siteLabel || 'Saved site');
+        if (siteConfig.bufferMeters) {
+          els.bufferDistance.value = String(siteConfig.bufferMeters);
+          updateWalkshedCircle();
+          zoomToWalkshed();
+          els.walkshedStatus.textContent = `Loaded saved site setup with a ${metersToMiles(siteConfig.bufferMeters)} walkshed.`;
+          setMode('issue');
+        }
+      } else {
+        updateSummaryChips();
+      }
+    }
+
+    function loadSubmissions() {
+      try {
+        submissions = JSON.parse(localStorage.getItem(CONFIG.storageKey) || '[]');
+      } catch (error) {
+        submissions = [];
+      }
+    }
+
+    function clearAll() {
+      if (!confirm('Delete all locally saved submissions from this browser?')) return;
+      submissions = [];
+      localStorage.removeItem(CONFIG.storageKey);
+      render();
+    }
+
+    function exportJSON() {
+      downloadFile(JSON.stringify(submissions, null, 2), 'walkshed-site-visit-submissions.json', 'application/json');
+    }
+
+    function exportCSV() {
+      const rows = [[
+        'createdAt','siteLabel','siteLatitude','siteLongitude','bufferMeters','name','issueType','issueDescription','issuesObserved','recommendations','latitude','longitude','photoCount'
+      ]];
+
+      submissions.forEach(s => rows.push([
+        s.createdAt,
+        s.siteLabel,
+        s.siteLatitude,
+        s.siteLongitude,
+        s.bufferMeters,
+        s.name,
+        s.issueType,
+        s.issueDescription,
+        s.issuesObserved,
+        s.recommendations,
+        s.latitude,
+        s.longitude,
+        s.photos.length
+      ]));
+
+      downloadFile(rows.map(r => r.map(csvCell).join(',')).join('\n'), 'walkshed-site-visit-submissions.csv', 'text/csv');
+    }
+
+    function csvCell(value) {
+      return `"${String(value ?? '').replaceAll('"', '""')}"`;
+    }
+
+    function downloadFile(text, filename, type) {
+      const blob = new Blob([text], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    }
+
+    function metersToMiles(meters) {
+      return `${(meters / 1609.344).toFixed(2)} mile`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+  </script>
+</body>
+</html>
